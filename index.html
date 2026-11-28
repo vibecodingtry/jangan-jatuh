@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Jangan Jatuh — Game Platformer Presisi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #070a14;
+        --panel: #101527;
+        --panel-2: #161d33;
+        --line: #26304d;
+        --ink: #eef2ff;
+        --muted: #9aa7c7;
+        --cyan: #2dd4ee;
+        --cyan-dark: #0e7d94;
+        --amber: #ffc531;
+        --red: #ff5d6c;
+        --green: #3ddc84;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background:
+          radial-gradient(900px 480px at 85% -10%, rgba(45, 212, 238, 0.10), transparent 60%),
+          radial-gradient(700px 420px at -10% 110%, rgba(255, 197, 49, 0.06), transparent 60%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Inter", system-ui, sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      .wrap {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 14px 14px 28px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .back-link:hover { border-color: var(--cyan); color: var(--cyan); }
+      .sound-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--ink);
+        font: 600 14px "Inter", sans-serif;
+        cursor: pointer;
+      }
+      .sound-btn:hover { border-color: var(--cyan); }
+      .sound-btn svg { width: 18px; height: 18px; flex: none; }
+      .sound-btn .off-line { display: none; }
+      .sound-btn.is-off .off-line { display: block; }
+      .sound-btn.is-off .waves { display: none; }
+
+      h1.title {
+        font-family: "Orbitron", sans-serif;
+        font-weight: 800;
+        font-size: clamp(30px, 6.5vw, 52px);
+        letter-spacing: 0.04em;
+        margin: 16px 0 4px;
+        text-align: center;
+        color: var(--ink);
+      }
+      h1.title .accent { color: var(--cyan); }
+      .tagline {
+        text-align: center;
+        color: var(--muted);
+        margin: 0 0 16px;
+        font-size: 15px;
+      }
+
+      .hud {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .hud .cell {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 8px 10px;
+        text-align: center;
+        min-width: 0;
+      }
+      .hud .label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .hud .value {
+        display: block;
+        font-family: "Orbitron", sans-serif;
+        font-weight: 600;
+        font-size: clamp(17px, 4.5vw, 24px);
+        margin-top: 2px;
+        white-space: nowrap;
+      }
+      .hud .value.amber { color: var(--amber); }
+      .hud .value.cyan { color: var(--cyan); }
+
+      .stage {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+        background: #0a0f1e;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        touch-action: none;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 10px;
+        padding: 20px;
+        background: rgba(5, 8, 18, 0.78);
+        backdrop-filter: blur(3px);
+      }
+      .overlay[hidden] { display: none; }
+      .overlay h2 {
+        font-family: "Orbitron", sans-serif;
+        font-weight: 800;
+        font-size: clamp(22px, 5.5vw, 36px);
+        margin: 0;
+        letter-spacing: 0.03em;
+      }
+      .overlay h2.red { color: var(--red); }
+      .overlay h2.green { color: var(--green); }
+      .overlay p { margin: 0; color: var(--muted); max-width: 46ch; font-size: 15px; line-height: 1.55; }
+      .overlay .big-score {
+        font-family: "Orbitron", sans-serif;
+        font-size: clamp(20px, 5vw, 30px);
+        font-weight: 600;
+        color: var(--amber);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 12px 26px;
+        border: none;
+        border-radius: 999px;
+        background: var(--cyan);
+        color: #04222b;
+        font: 700 16px "Inter", sans-serif;
+        cursor: pointer;
+        margin-top: 6px;
+      }
+      .btn:hover { background: #5fe3f5; }
+      .btn.ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .btn.ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      .controls-bar {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .controls-bar .btn { flex: 1 1 140px; margin-top: 0; }
+
+      .touch-controls {
+        display: none;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .touch-group { display: flex; gap: 10px; }
+      .tbtn {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .tbtn svg { width: 28px; height: 28px; }
+      .tbtn:active, .tbtn.pressed { background: var(--cyan-dark); border-color: var(--cyan); }
+      .tbtn.jump { width: 76px; height: 76px; background: #12303a; border-color: var(--cyan-dark); }
+      @media (pointer: coarse) {
+        .touch-controls { display: flex; }
+      }
+      @media (max-width: 560px) {
+        .touch-controls { display: flex; }
+        .hud { grid-template-columns: repeat(2, 1fr); }
+      }
+
+      .howto {
+        margin-top: 18px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+      }
+      .howto h3 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 15px;
+        letter-spacing: 0.06em;
+        margin: 0 0 10px;
+      }
+      .howto ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.7; font-size: 14.5px; }
+      .howto b { color: var(--ink); }
+      kbd {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        padding: 1px 7px;
+        font: 600 12.5px "Inter", sans-serif;
+        color: var(--ink);
+      }
+      .foot-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 14px; }
+      @media (max-width: 560px) {
+        .overlay { padding: 10px 12px; gap: 6px; overflow-y: auto; }
+        .overlay h2 { font-size: 20px; }
+        .overlay p { font-size: 12.5px; line-height: 1.45; }
+        .overlay .btn { min-height: 42px; padding: 9px 20px; font-size: 14.5px; margin-top: 2px; }
+        .overlay .big-score { font-size: 19px; }
+        .kbd-hint { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back-link" href="https://vibecodingtry.github.io/">← Semua Game</a>
+        <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Nyalakan atau matikan suara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+            <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+            <line class="off-line" x1="16" y1="9" x2="22" y2="15"></line>
+            <line class="off-line" x1="22" y1="9" x2="16" y2="15"></line>
+          </svg>
+          <span id="soundLabel">Suara: Nyala</span>
+        </button>
+      </div>
+
+      <h1 class="title">JANGAN <span class="accent">JATUH</span></h1>
+      <p class="tagline">Platformer presisi — satu kesalahan saja, kamu mengulang dari awal level. Kumpulkan bintang, hindari duri, capai bendera.</p>
+
+      <div class="hud" role="status" aria-live="polite">
+        <div class="cell"><span class="label">Level</span><span class="value cyan" id="hudLevel">1 / 4</span></div>
+        <div class="cell"><span class="label">Bintang</span><span class="value amber" id="hudStars">0</span></div>
+        <div class="cell"><span class="label">Skor</span><span class="value" id="hudScore">0</span></div>
+        <div class="cell"><span class="label">Skor Terbaik</span><span class="value amber" id="hudBest">0</span></div>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" width="960" height="540" aria-label="Area permainan Jangan Jatuh"></canvas>
+
+        <div class="overlay" id="startOverlay">
+          <h2>SIAP MELOMPAT?</h2>
+          <p>Karaktermu rapuh: kena duri atau jatuh ke jurang berarti mengulang level dari awal. Lompatlah dengan presisi dari platform ke platform, kumpulkan semua bintang, dan sentuh bendera di ujung level.</p>
+          <button class="btn" id="startBtn" type="button">Mulai Main</button>
+          <p class="kbd-hint" style="font-size:13px">Gerak: <kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> <kbd>D</kbd> &nbsp;·&nbsp; Lompat: <kbd>Spasi</kbd> / <kbd>W</kbd> &nbsp;·&nbsp; Jeda: <kbd>P</kbd></p>
+        </div>
+
+        <div class="overlay" id="pauseOverlay" hidden>
+          <h2>JEDA</h2>
+          <p>Permainan berhenti sejenak. Tarik napas, rencanakan lompatan berikutnya.</p>
+          <div class="btn-row">
+            <button class="btn" id="resumeBtn" type="button">Lanjut Main</button>
+            <button class="btn ghost" id="restartFromPauseBtn" type="button">Ulang Level</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="deadOverlay" hidden>
+          <h2 class="red">YAH, JATUH!</h2>
+          <p id="deadText">Kamu mengulang dari awal level. Perhatikan jarak antar platform sebelum melompat.</p>
+          <div class="btn-row">
+            <button class="btn" id="retryBtn" type="button">Coba Lagi</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="winOverlay" hidden>
+          <h2 class="green">KAMU MENANG!</h2>
+          <p>Semua level tuntas tanpa menyerah. Kerja bagus!</p>
+          <div class="big-score" id="winScore">Skor: 0</div>
+          <p id="winStats" style="font-size:14px"></p>
+          <div class="btn-row">
+            <button class="btn" id="playAgainBtn" type="button">Main Lagi</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="btn ghost" id="pauseBtn" type="button">Jeda</button>
+        <button class="btn ghost" id="restartBtn" type="button">Ulang Level</button>
+      </div>
+
+      <div class="touch-controls" aria-hidden="false">
+        <div class="touch-group">
+          <button class="tbtn" id="btnLeft" type="button" aria-label="Gerak ke kiri">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button class="tbtn" id="btnRight" type="button" aria-label="Gerak ke kanan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <button class="tbtn jump" id="btnJump" type="button" aria-label="Lompat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+
+      <section class="howto">
+        <h3>CARA MAIN</h3>
+        <ul>
+          <li><b>Bergerak:</b> tombol panah <kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> / <kbd>D</kbd>. Di layar sentuh, pakai tombol bulat di bawah arena.</li>
+          <li><b>Melompat:</b> <kbd>Spasi</kbd>, <kbd>W</kbd>, atau <kbd>↑</kbd>. Tahan lebih lama untuk lompatan lebih tinggi, lepas cepat untuk lompatan pendek.</li>
+          <li><b>Bintang:</b> tiap bintang bernilai 100 poin. Menyelesaikan level memberi bonus 250 poin.</li>
+          <li><b>Hati-hati:</b> duri merah dan jurang sama-sama fatal — sekali kena, level diulang dari awal. Platform biru bergerak, perhatikan ritmenya.</li>
+          <li><b>Jeda:</b> tekan <kbd>P</kbd> atau tombol Jeda kapan saja.</li>
+        </ul>
+      </section>
+
+      <p class="foot-note">4 level · skor terbaik tersimpan di perangkat ini</p>
+    </div>
+
+    <script>
+      "use strict";
+      // ---------- Konstanta ----------
+      var VIEW_W = 960, VIEW_H = 540;
+      var GRAV = 1500, MOVE = 262, JUMP_V = 565;
+      var BEST_KEY = "janganJatuhBest";
+
+      // ---------- Level ----------
+      // platform: x, y (atas), w; move: {axis:'x'|'y', range, speed, phase}
+      // spikes: x, y (dasar duri menempel di atas platform), w
+      var LEVELS = [
+        {
+          name: "Pemanasan",
+          width: 2160,
+          spawn: { x: 50, y: 400 },
+          platforms: [
+            { x: 0, y: 460, w: 240 },
+            { x: 320, y: 430, w: 150 },
+            { x: 540, y: 390, w: 150 },
+            { x: 760, y: 430, w: 170 },
+            { x: 1000, y: 370, w: 150 },
+            { x: 1220, y: 410, w: 180 },
+            { x: 1470, y: 350, w: 150 },
+            { x: 1690, y: 400, w: 170 },
+            { x: 1930, y: 350, w: 230 }
+          ],
+          spikes: [ { x: 1300, y: 410, w: 48 } ],
+          stars: [
+            { x: 388, y: 378 }, { x: 608, y: 338 }, { x: 838, y: 378 },
+            { x: 1068, y: 318 }, { x: 1320, y: 348 }, { x: 1538, y: 298 },
+            { x: 1768, y: 348 }, { x: 2038, y: 298 }
+          ],
+          goal: { x: 2052, y: 350 }
+        },
+        {
+          name: "Platform Bergerak",
+          width: 2520,
+          spawn: { x: 50, y: 400 },
+          platforms: [
+            { x: 0, y: 460, w: 220 },
+            { x: 300, y: 420, w: 140 },
+            { x: 500, y: 470, w: 140 },
+            { x: 700, y: 400, w: 110, move: { axis: "x", range: 130, speed: 1.1, phase: 0 } },
+            { x: 1040, y: 380, w: 150 },
+            { x: 1260, y: 330, w: 140 },
+            { x: 1470, y: 390, w: 150 },
+            { x: 1690, y: 340, w: 140 },
+            { x: 1900, y: 390, w: 110, move: { axis: "y", range: 85, speed: 1.3, phase: 1 } },
+            { x: 2080, y: 320, w: 150 },
+            { x: 2300, y: 370, w: 220 }
+          ],
+          spikes: [ { x: 1312, y: 330, w: 40 }, { x: 2130, y: 320, w: 44 } ],
+          stars: [
+            { x: 363, y: 368 }, { x: 563, y: 418 }, { x: 748, y: 330 },
+            { x: 1108, y: 328 }, { x: 1330, y: 268 }, { x: 1538, y: 338 },
+            { x: 1753, y: 288 }, { x: 1948, y: 300 }, { x: 2148, y: 258 },
+            { x: 2403, y: 318 }
+          ],
+          goal: { x: 2408, y: 370 }
+        },
+        {
+          name: "Duri di Mana-mana",
+          width: 2760,
+          spawn: { x: 50, y: 400 },
+          platforms: [
+            { x: 0, y: 460, w: 210 },
+            { x: 280, y: 415, w: 130 },
+            { x: 480, y: 365, w: 130 },
+            { x: 680, y: 415, w: 160 },
+            { x: 910, y: 355, w: 130 },
+            { x: 1110, y: 300, w: 120, move: { axis: "x", range: 110, speed: 1.4, phase: 0.5 } },
+            { x: 1400, y: 360, w: 150 },
+            { x: 1620, y: 410, w: 140 },
+            { x: 1830, y: 350, w: 130 },
+            { x: 2030, y: 300, w: 120, move: { axis: "y", range: 80, speed: 1.5, phase: 2 } },
+            { x: 2220, y: 360, w: 150 },
+            { x: 2440, y: 410, w: 130 },
+            { x: 2620, y: 355, w: 140 }
+          ],
+          spikes: [
+            { x: 730, y: 415, w: 44 }, { x: 1450, y: 360, w: 48 },
+            { x: 1660, y: 410, w: 40 }, { x: 2480, y: 410, w: 44 }
+          ],
+          stars: [
+            { x: 338, y: 363 }, { x: 538, y: 313 }, { x: 748, y: 352 },
+            { x: 968, y: 303 }, { x: 1163, y: 238 }, { x: 1468, y: 298 },
+            { x: 1683, y: 348 }, { x: 1888, y: 298 }, { x: 2083, y: 238 },
+            { x: 2288, y: 308 }, { x: 2503, y: 348 }, { x: 2683, y: 303 }
+          ],
+          goal: { x: 2688, y: 355 }
+        },
+        {
+          name: "Ujian Terakhir",
+          width: 3060,
+          spawn: { x: 50, y: 400 },
+          platforms: [
+            { x: 0, y: 460, w: 200 },
+            { x: 260, y: 410, w: 120 },
+            { x: 440, y: 360, w: 120 },
+            { x: 620, y: 410, w: 110, move: { axis: "x", range: 120, speed: 1.5, phase: 0 } },
+            { x: 900, y: 350, w: 130 },
+            { x: 1100, y: 400, w: 150 },
+            { x: 1320, y: 340, w: 120 },
+            { x: 1510, y: 290, w: 110, move: { axis: "y", range: 75, speed: 1.6, phase: 1.2 } },
+            { x: 1690, y: 350, w: 140 },
+            { x: 1900, y: 405, w: 130 },
+            { x: 2100, y: 350, w: 110, move: { axis: "x", range: 130, speed: 1.7, phase: 2.4 } },
+            { x: 2380, y: 320, w: 130 },
+            { x: 2580, y: 375, w: 140 },
+            { x: 2790, y: 330, w: 120 },
+            { x: 2960, y: 380, w: 100 }
+          ],
+          spikes: [
+            { x: 1150, y: 400, w: 44 }, { x: 1740, y: 350, w: 40 },
+            { x: 2640, y: 375, w: 44 }, { x: 2830, y: 330, w: 40 }
+          ],
+          stars: [
+            { x: 313, y: 358 }, { x: 493, y: 308 }, { x: 668, y: 340 },
+            { x: 958, y: 298 }, { x: 1168, y: 338 }, { x: 1373, y: 288 },
+            { x: 1558, y: 218 }, { x: 1753, y: 288 }, { x: 1958, y: 353 },
+            { x: 2148, y: 280 }, { x: 2438, y: 268 }, { x: 2648, y: 313 },
+            { x: 2848, y: 268 }
+          ],
+          goal: { x: 2992, y: 380 }
+        }
+      ];
+
+      // ---------- Audio SFX (WebAudio, tanpa musik) ----------
+      var audioCtx = null, soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function tone(f0, f1, dur, type, vol, delay) {
+        if (!soundOn || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+        g.gain.setValueAtTime(vol || 0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+      var sfx = {
+        jump: function () { tone(280, 640, 0.16, "square", 0.10); },
+        land: function () { tone(150, 70, 0.09, "sine", 0.16); },
+        star: function () { tone(880, 880, 0.09, "triangle", 0.14); tone(1318, 1318, 0.14, "triangle", 0.14, 0.08); },
+        fall: function () { tone(520, 70, 0.45, "sawtooth", 0.10); },
+        spike: function () { tone(300, 60, 0.3, "sawtooth", 0.12); tone(180, 50, 0.3, "square", 0.08, 0.03); },
+        win: function () { tone(523, 523, 0.12, "triangle", 0.14); tone(659, 659, 0.12, "triangle", 0.14, 0.11); tone(784, 784, 0.2, "triangle", 0.14, 0.22); },
+        level: function () { tone(659, 659, 0.1, "triangle", 0.13); tone(988, 988, 0.18, "triangle", 0.13, 0.09); }
+      };
+
+      // ---------- State ----------
+      var canvas = document.getElementById("game");
+      var ctx = canvas.getContext("2d");
+      var state = "start"; // start | play | pause | dead | win
+      var levelIdx = 0;
+      var bankedScore = 0;       // skor dari level yang sudah tuntas
+      var totalStarsBanked = 0;  // bintang dari level yang sudah tuntas
+      var falls = 0;
+      var best = 0;
+      try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch (e) { best = 0; }
+
+      var player, camX = 0, timeNow = 0, particles = [];
+      var levelStars = []; // status bintang level aktif
+
+      var input = { left: false, right: false, jumpHeld: false, jumpPressed: false };
+
+      function platPos(p, t) {
+        var x = p.x, y = p.y;
+        if (p.move) {
+          var s = Math.sin(t * p.move.speed + (p.move.phase || 0)) * p.move.range;
+          if (p.move.axis === "x") x += s; else y += s;
+        }
+        return { x: x, y: y };
+      }
+
+      function loadLevel(idx) {
+        var L = LEVELS[idx];
+        player = {
+          x: L.spawn.x, y: L.spawn.y, w: 30, h: 34,
+          vx: 0, vy: 0, onGround: false, groundPlat: null,
+          coyote: 0, jumpBuf: 0, face: 1, walkPhase: 0, squash: 0
+        };
+        levelStars = L.stars.map(function () { return false; });
+        particles = [];
+        camX = 0;
+      }
+
+      function currentScore() {
+        var n = 0;
+        for (var i = 0; i < levelStars.length; i++) if (levelStars[i]) n++;
+        return bankedScore + n * 100;
+      }
+      function currentStars() {
+        var n = 0;
+        for (var i = 0; i < levelStars.length; i++) if (levelStars[i]) n++;
+        return totalStarsBanked + n;
+      }
+
+      function saveBest() {
+        var s = currentScore();
+        if (s > best) {
+          best = s;
+          try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+        }
+      }
+
+      // ---------- HUD ----------
+      var hudLevel = document.getElementById("hudLevel"),
+          hudStars = document.getElementById("hudStars"),
+          hudScore = document.getElementById("hudScore"),
+          hudBest = document.getElementById("hudBest");
+      function updateHUD() {
+        hudLevel.textContent = (levelIdx + 1) + " / " + LEVELS.length;
+        hudStars.textContent = String(currentStars());
+        hudScore.textContent = String(currentScore());
+        hudBest.textContent = String(best);
+      }
+
+      // ---------- Overlays ----------
+      var overlays = {
+        start: document.getElementById("startOverlay"),
+        pause: document.getElementById("pauseOverlay"),
+        dead: document.getElementById("deadOverlay"),
+        win: document.getElementById("winOverlay")
+      };
+      function showOverlay(name) {
+        for (var k in overlays) overlays[k].hidden = (k !== name);
+        if (!name) for (var k2 in overlays) overlays[k2].hidden = true;
+      }
+
+      function startGame() {
+        ensureAudio();
+        levelIdx = 0; bankedScore = 0; totalStarsBanked = 0; falls = 0;
+        loadLevel(0);
+        state = "play";
+        showOverlay(null);
+        updateHUD();
+      }
+      function retryLevel() {
+        ensureAudio();
+        loadLevel(levelIdx);
+        state = "play";
+        showOverlay(null);
+        updateHUD();
+      }
+      function togglePause(force) {
+        if (state === "play" && force !== false) {
+          state = "pause"; showOverlay("pause");
+        } else if (state === "pause" && force !== true) {
+          state = "play"; showOverlay(null);
+        }
+      }
+      function die(kind) {
+        if (state !== "play") return;
+        falls++;
+        if (kind === "spike") sfx.spike(); else sfx.fall();
+        spawnPoof(player.x + player.w / 2, player.y + player.h / 2);
+        saveBest();
+        state = "dead";
+        document.getElementById("deadText").textContent =
+          kind === "spike"
+            ? "Kena duri! Karaktermu rapuh — satu sentuhan saja cukup. Ulang dari awal level " + (levelIdx + 1) + "."
+            : "Kamu jatuh ke jurang. Ulang dari awal level " + (levelIdx + 1) + " — perhatikan jarak antar platform sebelum melompat.";
+        showOverlay("dead");
+        updateHUD();
+      }
+      function completeLevel() {
+        var n = 0;
+        for (var i = 0; i < levelStars.length; i++) if (levelStars[i]) n++;
+        bankedScore += n * 100 + 250;
+        totalStarsBanked += n;
+        saveBest();
+        if (levelIdx + 1 >= LEVELS.length) {
+          state = "win";
+          sfx.win();
+          document.getElementById("winScore").textContent = "Skor Akhir: " + bankedScore;
+          document.getElementById("winStats").textContent =
+            "Bintang terkumpul: " + totalStarsBanked + " · Total jatuh: " + falls + " kali · Skor terbaik: " + best;
+          showOverlay("win");
+        } else {
+          sfx.level();
+          levelIdx++;
+          loadLevel(levelIdx);
+        }
+        updateHUD();
+      }
+
+      function spawnPoof(cx, cy) {
+        for (var i = 0; i < 16; i++) {
+          var a = (i / 16) * Math.PI * 2 + Math.random() * 0.4;
+          var sp = 60 + Math.random() * 130;
+          particles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: 3 + Math.random() * 4, life: 0.55 });
+        }
+      }
+
+      // ---------- Update ----------
+      function update(dt) {
+        timeNow += dt;
+        var L = LEVELS[levelIdx];
+
+        // posisi platform saat ini + delta untuk membawa pemain
+        var prevPos = {};
+        L.platforms.forEach(function (p, i) { prevPos[i] = platPos(p, timeNow - dt); });
+        var nowPos = {};
+        L.platforms.forEach(function (p, i) { nowPos[i] = platPos(p, timeNow); });
+
+        if (player.groundPlat !== null && player.groundPlat !== undefined) {
+          var gi = player.groundPlat;
+          if (nowPos[gi] && prevPos[gi]) {
+            player.x += nowPos[gi].x - prevPos[gi].x;
+            player.y += nowPos[gi].y - prevPos[gi].y;
+          }
+        }
+
+        // input horizontal
+        var target = 0;
+        if (input.left) target -= MOVE;
+        if (input.right) target += MOVE;
+        player.vx = target;
+        if (target !== 0) { player.face = target > 0 ? 1 : -1; player.walkPhase += dt * 11; }
+
+        if (input.jumpPressed) { player.jumpBuf = 0.11; input.jumpPressed = false; }
+        else if (player.jumpBuf > 0) player.jumpBuf -= dt;
+
+        if (player.onGround) player.coyote = 0.09; else if (player.coyote > 0) player.coyote -= dt;
+
+        if (player.jumpBuf > 0 && player.coyote > 0) {
+          player.vy = -JUMP_V;
+          player.onGround = false; player.groundPlat = null;
+          player.coyote = 0; player.jumpBuf = 0;
+          player.squash = -0.25;
+          sfx.jump();
+        }
+        // lompat variabel: lepas tombol saat naik -> potong kecepatan
+        if (!input.jumpHeld && player.vy < -190) player.vy = -190;
+
+        var wasGround = player.onGround;
+        var prevVy = player.vy;
+        player.vy += GRAV * dt;
+        if (player.vy > 900) player.vy = 900;
+
+        var prevBottom = player.y + player.h;
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.w > L.width) player.x = L.width - player.w;
+
+        // tabrakan platform (hanya dari atas)
+        player.onGround = false; player.groundPlat = null;
+        if (player.vy >= 0) {
+          for (var i = 0; i < L.platforms.length; i++) {
+            var p = L.platforms[i], pp = nowPos[i];
+            if (player.x + player.w > pp.x + 2 && player.x < pp.x + p.w - 2) {
+              var top = pp.y;
+              if (prevBottom <= top + 8 && player.y + player.h >= top) {
+                player.y = top - player.h;
+                if (!wasGround && prevVy > 260) { sfx.land(); player.squash = 0.3; }
+                player.vy = 0;
+                player.onGround = true;
+                player.groundPlat = i;
+                break;
+              }
+            }
+          }
+        }
+        if (player.squash > 0) player.squash = Math.max(0, player.squash - dt * 2.2);
+        if (player.squash < 0) player.squash = Math.min(0, player.squash + dt * 2.2);
+
+        // bintang
+        for (var s = 0; s < L.stars.length; s++) {
+          if (levelStars[s]) continue;
+          var st = L.stars[s];
+          var bobY = st.y + Math.sin(timeNow * 2.4 + s) * 4;
+          if (Math.abs(player.x + player.w / 2 - st.x) < 30 && Math.abs(player.y + player.h / 2 - bobY) < 34) {
+            levelStars[s] = true;
+            sfx.star();
+            updateHUD();
+          }
+        }
+
+        // duri
+        for (var d = 0; d < L.spikes.length; d++) {
+          var sp = L.spikes[d];
+          var sx = sp.x + 5, sw = sp.w - 10, sy = sp.y - 14;
+          if (player.x + player.w - 6 > sx && player.x + 6 < sx + sw &&
+              player.y + player.h > sy && player.y < sp.y) {
+            die("spike");
+            return;
+          }
+        }
+
+        // bendera tujuan
+        var g = L.goal;
+        if (player.x + player.w > g.x && player.x < g.x + 26 &&
+            player.y + player.h > g.y - 78 && player.y < g.y) {
+          completeLevel();
+          return;
+        }
+
+        // jatuh ke jurang
+        if (player.y > VIEW_H + 90) { die("fall"); return; }
+
+        // kamera
+        var targetCam = player.x + player.w / 2 - VIEW_W * 0.42;
+        targetCam = Math.max(0, Math.min(L.width - VIEW_W, targetCam));
+        camX += (targetCam - camX) * Math.min(1, dt * 8);
+
+        // partikel
+        for (var q = particles.length - 1; q >= 0; q--) {
+          var pt = particles[q];
+          pt.life -= dt;
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 300 * dt;
+          if (pt.life <= 0) particles.splice(q, 1);
+        }
+      }
+
+      // ---------- Gambar ----------
+      function drawStar(cx, cy, r, rot) {
+        ctx.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var rad = i % 2 === 0 ? r : r * 0.45;
+          var a = rot + (i * Math.PI) / 5 - Math.PI / 2;
+          var px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function draw() {
+        var L = LEVELS[levelIdx];
+        ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+
+        // latar
+        var grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+        grad.addColorStop(0, "#0a1020");
+        grad.addColorStop(1, "#070a14");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        // bintang latar jauh (parallax)
+        ctx.fillStyle = "rgba(160,190,255,0.5)";
+        for (var i = 0; i < 40; i++) {
+          var bx = ((i * 173 + 40) - camX * 0.25) % (VIEW_W + 20);
+          if (bx < -10) bx += VIEW_W + 20;
+          var by = (i * 97) % 300 + 16;
+          ctx.fillRect(bx, by, 2, 2);
+        }
+        // bukit jauh
+        ctx.fillStyle = "rgba(24,34,60,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(0, VIEW_H);
+        for (var hx = 0; hx <= VIEW_W; hx += 40) {
+          var wx = hx + camX * 0.4;
+          var hy = VIEW_H - 90 - Math.abs(Math.sin(wx * 0.006)) * 90;
+          ctx.lineTo(hx, hy);
+        }
+        ctx.lineTo(VIEW_W, VIEW_H);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(-Math.round(camX), 0);
+
+        // platform
+        for (var pi = 0; pi < L.platforms.length; pi++) {
+          var p = L.platforms[pi], pp = platPos(p, timeNow);
+          var moving = !!p.move;
+          ctx.fillStyle = moving ? "#14424f" : "#1b2745";
+          roundRect(pp.x, pp.y, p.w, 18, 7); ctx.fill();
+          ctx.fillStyle = moving ? "#2dd4ee" : "#3d5a99";
+          roundRect(pp.x, pp.y, p.w, 6, 3); ctx.fill();
+          ctx.fillStyle = "rgba(0,0,0,0.25)";
+          ctx.fillRect(pp.x + 5, pp.y + 12, p.w - 10, 2);
+        }
+
+        // duri
+        for (var di = 0; di < L.spikes.length; di++) {
+          var sk = L.spikes[di];
+          ctx.fillStyle = "#ff5d6c";
+          var n = Math.max(2, Math.floor(sk.w / 16));
+          var tw = sk.w / n;
+          for (var ti = 0; ti < n; ti++) {
+            ctx.beginPath();
+            ctx.moveTo(sk.x + ti * tw, sk.y);
+            ctx.lineTo(sk.x + ti * tw + tw / 2, sk.y - 17);
+            ctx.lineTo(sk.x + (ti + 1) * tw, sk.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // bintang koin
+        for (var si = 0; si < L.stars.length; si++) {
+          if (levelStars[si]) continue;
+          var st = L.stars[si];
+          var bobY = st.y + Math.sin(timeNow * 2.4 + si) * 4;
+          ctx.fillStyle = "#ffc531";
+          ctx.strokeStyle = "#a8740a";
+          ctx.lineWidth = 1.5;
+          drawStar(st.x, bobY, 13, timeNow * 1.4 + si);
+          ctx.fill(); ctx.stroke();
+        }
+
+        // bendera tujuan
+        var g = L.goal;
+        ctx.fillStyle = "#c8d3ee";
+        ctx.fillRect(g.x + 10, g.y - 84, 4, 84);
+        ctx.fillStyle = "#3ddc84";
+        ctx.beginPath();
+        ctx.moveTo(g.x + 14, g.y - 84);
+        ctx.lineTo(g.x + 46, g.y - 70);
+        ctx.lineTo(g.x + 14, g.y - 56);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(61,220,132,0.16)";
+        ctx.beginPath();
+        ctx.arc(g.x + 12, g.y - 40, 30 + Math.sin(timeNow * 3) * 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // pemain (tidak digambar saat overlay kematian menutupi; poof tetap terlihat di state dead karena overlay semi-transparan)
+        if (state !== "dead") drawPlayer();
+
+        // partikel poof
+        for (var qi = 0; qi < particles.length; qi++) {
+          var pt = particles[qi];
+          ctx.globalAlpha = Math.max(0, pt.life / 0.55);
+          ctx.fillStyle = "#7ef0d4";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        // nama level
+        ctx.fillStyle = "rgba(238,242,255,0.55)";
+        ctx.font = "600 13px Inter, sans-serif";
+        ctx.fillText("Level " + (levelIdx + 1) + " — " + L.name, 14, 24);
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawPlayer() {
+        var p = player;
+        var cx = p.x + p.w / 2, feet = p.y + p.h;
+        var sq = p.squash;
+        var bw = p.w * (1 + Math.abs(sq) * 0.7);
+        var bh = p.h * (1 - sq * 0.55);
+        var bx = cx - bw / 2, by = feet - bh;
+
+        // kaki kecil bergerak saat jalan di darat
+        ctx.fillStyle = "#0e7d94";
+        var legSwing = p.onGround && p.vx !== 0 ? Math.sin(p.walkPhase) * 5 : 0;
+        roundRect(bx + 4 + Math.max(0, legSwing), feet - 6, 8, 6, 3); ctx.fill();
+        roundRect(bx + bw - 12 + Math.min(0, legSwing), feet - 6, 8, 6, 3); ctx.fill();
+
+        // badan
+        ctx.fillStyle = "#2dd4ee";
+        roundRect(bx, by, bw, bh - 4, 10); ctx.fill();
+        ctx.fillStyle = "#8beefb";
+        roundRect(bx, by, bw, 9, 5); ctx.fill();
+
+        // antena
+        ctx.strokeStyle = "#8beefb";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, by);
+        ctx.lineTo(cx, by - 8);
+        ctx.stroke();
+        ctx.fillStyle = "#ffc531";
+        ctx.beginPath();
+        ctx.arc(cx, by - 11, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // mata
+        var ex = cx + p.face * 4;
+        ctx.fillStyle = "#062a33";
+        ctx.beginPath();
+        ctx.arc(ex - 5, by + 15, 2.8, 0, Math.PI * 2);
+        ctx.arc(ex + 5, by + 15, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        // mulut
+        ctx.strokeStyle = "#062a33";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (!p.onGround) ctx.arc(ex, by + 23, 3.4, 0.15 * Math.PI, 0.85 * Math.PI);
+        else ctx.arc(ex, by + 20, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      }
+
+      // ---------- Loop ----------
+      var lastTs = 0;
+      function loop(ts) {
+        requestAnimationFrame(loop);
+        if (!lastTs) lastTs = ts;
+        var dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+        if (dt > 0.05) dt = 0.05;
+        if (state === "play") update(dt);
+        else {
+          timeNow += dt * 0.25; // animasi latar tetap hidup pelan di overlay
+          if (state === "dead") {
+            for (var q = particles.length - 1; q >= 0; q--) {
+              var pt = particles[q];
+              pt.life -= dt;
+              pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 300 * dt;
+              if (pt.life <= 0) particles.splice(q, 1);
+            }
+          }
+        }
+        draw();
+      }
+
+      // ---------- Input keyboard ----------
+      var KEYMAP = {
+        ArrowLeft: "left", KeyA: "left",
+        ArrowRight: "right", KeyD: "right"
+      };
+      document.addEventListener("keydown", function (e) {
+        if (KEYMAP[e.code]) {
+          input[KEYMAP[e.code]] = true;
+          e.preventDefault();
+        }
+        if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+          if (!e.repeat) { input.jumpPressed = true; }
+          input.jumpHeld = true;
+          ensureAudio();
+          e.preventDefault();
+        }
+        if (e.code === "KeyP") {
+          if (state === "play" || state === "pause") togglePause();
+        }
+        if (e.code === "Enter") {
+          if (state === "start") startGame();
+          else if (state === "dead") retryLevel();
+          else if (state === "win") startGame();
+          else if (state === "pause") togglePause(false);
+        }
+      });
+      document.addEventListener("keyup", function (e) {
+        if (KEYMAP[e.code]) input[KEYMAP[e.code]] = false;
+        if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") input.jumpHeld = false;
+      });
+
+      // ---------- Input sentuh ----------
+      function bindHold(el, on, off) {
+        function start(e) { e.preventDefault(); ensureAudio(); el.classList.add("pressed"); on(); }
+        function end(e) { if (e) e.preventDefault(); el.classList.remove("pressed"); off(); }
+        el.addEventListener("pointerdown", start);
+        el.addEventListener("pointerup", end);
+        el.addEventListener("pointerleave", end);
+        el.addEventListener("pointercancel", end);
+        el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      }
+      bindHold(document.getElementById("btnLeft"),
+        function () { input.left = true; }, function () { input.left = false; });
+      bindHold(document.getElementById("btnRight"),
+        function () { input.right = true; }, function () { input.right = false; });
+      bindHold(document.getElementById("btnJump"),
+        function () { input.jumpPressed = true; input.jumpHeld = true; },
+        function () { input.jumpHeld = false; });
+
+      // ---------- Tombol UI ----------
+      document.getElementById("startBtn").addEventListener("click", startGame);
+      document.getElementById("retryBtn").addEventListener("click", retryLevel);
+      document.getElementById("playAgainBtn").addEventListener("click", startGame);
+      document.getElementById("resumeBtn").addEventListener("click", function () { togglePause(false); });
+      document.getElementById("restartFromPauseBtn").addEventListener("click", retryLevel);
+      document.getElementById("pauseBtn").addEventListener("click", function () {
+        if (state === "play" || state === "pause") togglePause();
+      });
+      document.getElementById("restartBtn").addEventListener("click", function () {
+        if (state === "play" || state === "pause") retryLevel();
+      });
+
+      var soundBtn = document.getElementById("soundBtn");
+      var soundLabel = document.getElementById("soundLabel");
+      soundBtn.addEventListener("click", function () {
+        soundOn = !soundOn;
+        soundBtn.classList.toggle("is-off", !soundOn);
+        soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        soundLabel.textContent = soundOn ? "Suara: Nyala" : "Suara: Mati";
+        if (soundOn) { ensureAudio(); sfx.star(); }
+      });
+
+      // ---------- Init ----------
+      loadLevel(0);
+      updateHUD();
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
